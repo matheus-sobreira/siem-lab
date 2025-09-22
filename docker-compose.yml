@@ -1,0 +1,79 @@
+version: '3.8'
+
+services:
+  wazuh-manager:
+    image: "wazuh/wazuh:${WAZUH_VERSION}"
+    container_name: wazuh-manager
+    environment:
+      - WAZUH_MANAGER=1
+    networks:
+      - siem_net
+    ports:
+      - "${WAZUH_MANAGER_PORT:-1515}:1515"
+      - "${WAZUH_API_PORT:-55000}:55000"
+    volumes:
+      - wazuh-data:/var/ossec/data
+    restart: unless-stopped
+
+  wazuh-indexer:
+    image: "wazuh/wazuh-indexer:${WAZUH_INDEXER_VERSION}"
+    container_name: wazuh-indexer
+    networks:
+      - siem_net
+    ports:
+      - "${WAZUH_INDEXER_PORT:-9200}:9200"
+    volumes:
+      - indexer-data:/usr/share/elasticsearch/data
+    restart: unless-stopped
+
+  wazuh-dashboard:
+    image: "wazuh/wazuh-dashboard:${WAZUH_DASHBOARD_VERSION}"
+    container_name: wazuh-dashboard
+    networks:
+      - siem_net
+    depends_on:
+      - wazuh-indexer
+    ports:
+      - "${WAZUH_DASHBOARD_PORT:-5601}:5601"
+    restart: unless-stopped
+
+  shuffle:
+    image: "ghcr.io/frikky/Shuffle:${SHUFFLE_VERSION}"
+    container_name: shuffle
+    networks:
+      - siem_net
+    ports:
+      - "${SHUFFLE_PORT:-8000}:8000"
+    volumes:
+      - shuffle-data:/opt/shuffle
+    environment:
+      - SHUFFLE__SECRET_KEY=${SHUFFLE_SECRET_KEY}
+    restart: unless-stopped
+
+  demo-agent:
+    image: "wazuh/wazuh-agent:${WAZUH_AGENT_VERSION}"
+    container_name: demo-agent
+    networks:
+      - siem_net
+    environment:
+      - WAZUH_MANAGER_IP=${HOST_IP}
+    depends_on:
+      - wazuh-manager
+    restart: unless-stopped
+
+  attacker:
+    image: alpine:3.20
+    container_name: attacker
+    networks:
+      - siem_net
+    command: ["/bin/sh","-c","sleep infinity"]
+    restart: unless-stopped
+
+volumes:
+  wazuh-data:
+  indexer-data:
+  shuffle-data:
+
+networks:
+  siem_net:
+    external: true

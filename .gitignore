@@ -1,0 +1,21 @@
+# Env
+.env
+.env.local
+.env.*.local
+
+# Docker / Build
+docker-compose.override.yml
+*.log
+*.pid
+*.tar
+**/node_modules
+**/.venv
+**/__pycache__
+
+# Editors / IDEs
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
